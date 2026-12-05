@@ -32,10 +32,12 @@ golem resolve [options]
 
 - `--only-update-dependencies-regex=<regex>`
 
-  Allows to perform a version resolution and eventually retrieve a new version of the dependencies having a repository matching the regex.
+  Allows to perform a version resolution and eventually retrieve a new version of the dependencies whose location matches the regex.
 
-  Unmatched dependencies keep their version resolved to their previous value.
+  The regex is matched against the location the lock records for a dependency, which always writes the kind (i.e. `git+` in `git+https://github.com/acme/clock`) or the identity itself where the dependency is declared by one. A regex expecting a bare URL matches nothing.
 
-  This option is meant to be used after a `golem resolve` already fully resolved all the needed dependencies at least once. This helps to update certain dependencies expected to have changed, e.g. when following a development branch.
+  Unmatched dependencies keep the version this project's own lock resolved them to.
+
+  This option is meant to be used after a `golem resolve` already fully resolved all the needed dependencies at least once, since the versions kept are read from the lock it wrote. This helps to update certain dependencies expected to have changed, e.g. when following a development branch.
 
   Default: Matches all the dependencies

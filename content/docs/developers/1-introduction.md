@@ -61,12 +61,16 @@ Remains some cases where Golem isn't using yet the task system (but should), suc
 
 ### Resolving a dependency
 
-Resolving a dependency (`golem resolve`) consists of 4 steps:
+Resolving a dependency (`golem resolve`) consists of 6 steps:
 
-1. Resolving the version (commit hash) of the dependency the project refers to
-2. Cloning the dependency in the right cache directory (if doesn't exist yet)
-3. Configuring the dependency before build
-4. Resolving the dependencies of the dependency if any (recursion)
+1. Determining where the dependency comes from, when it is declared by an identity
+2. Resolving the version (commit hash) of the dependency the project refers to
+3. Cloning the dependency in the right cache directory (if doesn't exist yet)
+4. Reading the project it holds, or the corresponding recipe
+5. Resolving the dependencies if any (recursion)
+6. Updating the lock file
+
+**Determining where the dependency comes from** consists of asking the cookbooks which source an identity names, since a dependency declared as `location="@json"` names no repository to query. See `def settle_dependency_identities(self):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py) and `def settle_from_recipe(self, identity, recipe):` in [dependency.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/dependency.py). A dependency declaring a repository or a directory has nothing to determine, and keeps what the project file wrote.
 
 **Resolving the version** consists of interpreting version in the dependency definition found in the project file. This version can be a commit hash, a branch name, a tag, a Node SemVer to search a SemVer tag, or nothing at all, which asks for the repository's default branch.
 
@@ -89,33 +93,45 @@ A cache key must be usable as a single directory name on every platform Golem ru
 
 A character a directory name may not hold becomes `~`, so `release/1.2.3` still reads as itself rather than as a tag someone named `release-1.2.3`. The digest is what distinguishes two revisions the spelling would merge anyway, such as `V1.0` from `v1.0`, which are two tags in Git but one directory on Windows and macOS. A key carrying no `=` is therefore a commit, abbreviated the way Git abbreviates one itself, and a key with no `#` at all asked for no version.
 
-**Configuring the dependency** consists of:
+**Reading the project** consists of determining whether the source holds a project file or needs a recipe, and refusing it when it has neither. See `def load_recipe(self):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py). Which recipe serves is decided by `class RecipeResolver:` in [recipe_resolver.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/recipe_resolver.py). It probes every rung of the identity, most specific first, in each cookbook from the last listed to the first. The chain that served is recorded on the entry's resolution in the lock, so a lock made under another cookbook set is recognisable as one.
 
-1. Determining the build location, which is a directory named after the build's own configuration: the operating system, the architecture, the compiler, the runtime link, the runtime variant, the linking and the variant. See `def build_path(self, dep=None):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py).
-2. Running `golem configure` with all the needed options on the dependency. See `def run_dep_command(self, dep, command):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py).
+**Resolving the dependencies** consists of running `golem resolve` in a scratch of the root's build directory, `build/golem/resolve/<id>/`, with the toolchain the root was configured with handed down, along with the lock as it stands so far, `--lock`, so a source an ancestor or an earlier sibling already resolved is adopted rather than asked again. See `def run_dep_command(self, dep, command):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py). No configure is needed, since the compiler and the architecture arrive as `--resolved-compiler` and `--resolved-arch`, and the dependency's own configure, when it runs, refuses a toolchain that disagrees.
 
-When configuring the dependency, the build directory is setup.
+**Updating the lock file** consists of:
 
-**Preparation of the build directory** by `golem configure` consists of:
+1. Reading the locks the dependencies' resolves wrote, and folding them into the current lock. Its shape and the decisions behind it are documented on `class Lockfile` in [lockfile.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/lockfile.py).
+2. Recording what the lock was resolved for, which is every context field some condition in the tree named, valued here. A later build reads the lock whose `resolved_for` matches the context it stands in.
+3. Naming every build directory, since `built` on each entry is the digest of what the build is asked (e.g. the configuration and options asked of it, the lock of what is below it, the overrides in effect), so a change anywhere below a build renames every build above it.
 
-- Determining if the project has a project file or a recipe (it not, error) See `def load_recipe(self):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py). Which recipe serves is decided by `class RecipeResolver:` in [recipe_resolver.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/recipe_resolver.py): it probes every rung of the identity, most specific first, in each cookbook from the last listed to the first, and reads nothing off disk to decide.
-- Creating an artifact directory with a specific slug to avoid conflicts between projects asking for different build options. See `def make_dependencies_slug(self, dependencies):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py).
-- Creating a configuration file to hold how a project can use the dependency.
-- Creating a `dependencies.json` file to hold the list of dependencies the dependency relies on.
+### Building a dependency
 
-Example of an artifact directory in a cached dependency: `@json@nlohmann@github.com#65ee684\windows~x86_64~msvc-19.44.35211~sh~d~sh~d\bin-da39a3ee`
+This happens in `golem dependencies`, on a miss, and consists of:
+
+1. Determining the build location, under the dependency's cache directory, a directory named after the build's own configuration (i.e. the operating system, the architecture, the compiler, the runtime link, the runtime variant, the linking and the variant, see `def build_path(self, dep=None):`) and under it `<built>/`, the entry's digest. See `def get_dep_build_location(self, dep):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py).
+2. Writing under it what the build is asked, `golem/asked/`: the lock restricted to what is below the dependency, and the overrides in effect.
+3. Running `golem configure`, `golem dependencies`, `golem build` and `golem export` on the dependency, with `--build-dir` there.
+
+Example of a build directory in a cached dependency: `@json@nlohmann@github.com#65ee684\windows~x86_64~msvc-19.44.35211~sh~d~sh~d\56f24528`
 
 - `windows~x86_64~msvc-19.44.35211~sh~d~sh~d` : build slug, for Windows, x86_64, msvc, shared runtime, debug runtime, shared linking, debug
-- `da39a3ee` : dependency slug to isolate the artifacts
+- `56f24528` : what the build was linked against, digested
 
-The build slug names every high-level input that decides whether one artifact can substitute for another, which is what keeps `-std=`, sanitizers and custom flags out of it. See `class BuildSlug` in [build_slug.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/build_slug.py).
+The build slug names every high-level input that decides whether one artifact can substitute for another, which is what keeps `-std=`, sanitizers and custom flags out of it. See `class BuildSlug` in [build_slug.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/build_slug.py). The digest below it names what the consumer's tree pushed into the build.
 
-Example of a configuration file: `@json@nlohmann@github.com#65ee684\windows~x86_64~msvc-19.44.35211~sh~d~sh~d\conf\@json@nlohmann@github.com\json.json`
+Under the build directory:
 
-Under `conf`, one path component per name: the source identity of the project that exported it, then the dependency, then the target. The file beside the dependency's directory is the dependency taken as a whole, and the files inside it are its targets.
+- `golem\asked\golemfile.lock`: the lock the build was resolved against, and `overrides.json` beside it
+- `golem\obj`: what waf works in
+- `bin`: the outputs a consumer links against
+- `include`: the headers it exports
+- `exports`: what it exports, the manifest and one configuration per target
 
-- `conf\<identity>\<dependency>.json` : the dependency as a whole
-- `conf\<identity>\<dependency>\<target>.json` : one of its targets
+Example of a configuration file: `@json@nlohmann@github.com#65ee684\windows~x86_64~msvc-19.44.35211~sh~d~sh~d\56f24528\exports\@json@nlohmann@github.com\json.json`
+
+Under `exports`, one path component per name: the source identity of the project that exported it, then the dependency, then the target. The file beside the dependency's directory is the dependency taken as a whole, and the files inside it are its targets.
+
+- `exports\<identity>\<dependency>.json` : the dependency as a whole
+- `exports\<identity>\<dependency>\<target>.json` : one of its targets
 
 A dependency name and a target name come from a project file and may hold anything, so each gets a component of its own rather than being joined into one name.
 
@@ -135,7 +151,7 @@ A dependency name and a target name come from a project file and may hold anythi
       }
     ],
     "header_only": true,
-    "isystems": ["${GOLEM_CACHE_DIR}\\@json@nlohmann@github.com#65ee684\\include"],
+    "isystems": ["${GOLEM_CACHE_DIR}\\@json@nlohmann@github.com#65ee684\\windows~x86_64~msvc-19.44.35211~sh~d~sh~d\\56f24528\\include"],
     "licenses": ["${GOLEM_CACHE_DIR}\\@json@nlohmann@github.com#65ee684\\source\\LICENSE.MIT"],
     "targets": ["json"]
   },
@@ -143,9 +159,7 @@ A dependency name and a target name come from a project file and may hold anythi
 }
 ```
 
-This file contains all of what's needed when linking against the target `json` of the dependency `@json@nlohmann@github.com`.
-
-Once resolved, the dependencies can be built with `golem dependencies`. An `include` directory will be added in the dependency's cache directory to contain the headers meant to be used by the calling project. The artifacts will be built and stored in the artifact directory.
+This file contains all of what's needed when linking against the target `json` of the dependency `@json@nlohmann@github.com`. It is written by the export, once the build has produced what the paths name, into `exports.pending`, then renamed `exports` when complete.
 
 ### Only resolve reaches a remote
 
