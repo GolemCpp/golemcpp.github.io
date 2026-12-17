@@ -86,4 +86,4 @@ With `overlays.locations` set to the company overlay then yours, the JSON librar
 
 Entries are matched on the source they override, so the same dependency declared with `repository` in one overlay and `directory` in another are two distinct entries.
 
-Golem writes the layered result to `overrides.json` in the build directory. Read it to see exactly what the stack resolved to, and note that it is this file — not the overlays — that dependency sub-builds receive.
+Golem writes the layered result to `overrides.json` in the build directory under `golem/obj/overrides.json`, but only if anything contributed from the overlays. Read it to see exactly what the stack resolved to, and note that it is this file (not the overlays) that dependency sub-builds receive. That file says what was asked of the whole tree. What it turned out to change is written to `golem/asked/overrides.json`, per dependency and with what was asked in the declaration beside what is the patched value (from -> to).

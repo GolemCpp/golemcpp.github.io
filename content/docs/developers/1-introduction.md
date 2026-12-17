@@ -101,26 +101,26 @@ A character a directory name may not hold becomes `~`, so `release/1.2.3` still 
 
 1. Reading the locks the dependencies' resolves wrote, and folding them into the current lock. Its shape and the decisions behind it are documented on `class Lockfile` in [lockfile.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/lockfile.py).
 2. Recording what the lock was resolved for, which is every context field some condition in the tree named, valued here. A later build reads the lock whose `resolved_for` matches the context it stands in.
-3. Naming every build directory, since `built` on each entry is the digest of what the build is asked (e.g. the configuration and options asked of it, the lock of what is below it, the overrides in effect), so a change anywhere below a build renames every build above it.
+3. Naming every build directory, since `built` on each entry is the digest of what the build is asked (e.g. the configuration and options asked of it), including the lock of what is below it, so a change anywhere below a build renames every build above it. The digest leaves out what each object in the entry declares for itself under `not_in_built`. See `make_asked_record` in [lockfile.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/lockfile.py) and [lock_built_digest.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/lock_built_digest.py). Also, since the overrides are already applied on the entry, they are taken into account.
 
 ### Building a dependency
 
 This happens in `golem dependencies`, on a miss, and consists of:
 
 1. Determining the build location, under the dependency's cache directory, a directory named after the build's own configuration (i.e. the operating system, the architecture, the compiler, the runtime link, the runtime variant, the linking and the variant, see `def build_path(self, dep=None):`) and under it `<built>/`, the entry's digest. See `def get_dep_build_location(self, dep):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py).
-2. Writing under it what the build is asked, `golem/asked/`: the lock restricted to what is below the dependency, and the overrides in effect.
+2. Writing under it what the build is asked, `golem/asked/`: the lock restricted to what is below the dependency, and a record of what the overrides changed about those same entries.
 3. Running `golem configure`, `golem dependencies`, `golem build` and `golem export` on the dependency, with `--build-dir` there.
 
 Example of a build directory in a cached dependency: `@json@nlohmann@github.com#65ee684\windows~x86_64~msvc-19.44.35211~sh~d~sh~d\56f24528`
 
-- `windows~x86_64~msvc-19.44.35211~sh~d~sh~d` : build slug, for Windows, x86_64, msvc, shared runtime, debug runtime, shared linking, debug
-- `56f24528` : what the build was linked against, digested
+- `windows~x86_64~msvc-19.44.35211~sh~d~sh~d`: build slug, for Windows, x86_64, msvc, shared runtime, debug runtime, shared linking, debug
+- `56f24528`: what the build was asked, digested
 
 The build slug names every high-level input that decides whether one artifact can substitute for another, which is what keeps `-std=`, sanitizers and custom flags out of it. See `class BuildSlug` in [build_slug.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/build_slug.py). The digest below it names what the consumer's tree pushed into the build.
 
 Under the build directory:
 
-- `golem\asked\golemfile.lock`: the lock the build was resolved against, and `overrides.json` beside it
+- `golem\asked\golemfile.lock`: the lock the build was resolved against, and beside it `overrides.json`, what the overrides changed about each of its entries
 - `golem\obj`: what waf works in
 - `bin`: the outputs a consumer links against
 - `include`: the headers it exports
