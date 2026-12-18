@@ -113,10 +113,10 @@ This happens in `golem dependencies`, on a miss, and consists of:
 
 Example of a build directory in a cached dependency: `@json@nlohmann@github.com#65ee684\windows~x86_64~msvc-19.44.35211~sh~d~sh~d\56f24528`
 
-- `windows~x86_64~msvc-19.44.35211~sh~d~sh~d`: build slug, for Windows, x86_64, msvc, shared runtime, debug runtime, shared linking, debug
+- `windows~x86_64~msvc-19.44.35211~sh~d~sh~d`: build profile, for Windows, x86_64, msvc, shared runtime, debug runtime, shared linking, debug
 - `56f24528`: what the build was asked, digested
 
-The build slug names every high-level input that decides whether one artifact can substitute for another, which is what keeps `-std=`, sanitizers and custom flags out of it. See `class BuildSlug` in [build_slug.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/build_slug.py). The digest below it names what the consumer's tree pushed into the build.
+The build profile names every high-level input that decides whether one artifact can substitute for another, which is what keeps `-std=`, sanitizers and custom flags out of it. See `class BuildProfile` in [build_profile.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/build_profile.py). The digest below it names what the consumer's tree pushed into the build.
 
 Under the build directory:
 

@@ -38,8 +38,8 @@ A cached resource is a directory holding what Golem fetched plus what it built f
 <cache>/dependencies/@json@nlohmann@github.com#65ee684/   the resource
 ├── resource.json          the descriptor: kind, source, what was fetched, timestamps
 ├── source/                the git clone (or the copied directory)
-└── <build-slug>/          one configuration: platform, compiler, link settings
-    ├── manifest.json      the seven fields of that configuration, and timestamps
+└── <build-profile>/       one build profile: platform, compiler, link settings
+    ├── manifest.json      the seven fields of that profile, and timestamps
     └── <built>/           one build, named after a digest of what was asked
         ├── manifest.json  the lock entry naming it, and timestamps
         ├── bin/           the outputs consumers link against
@@ -158,11 +158,11 @@ On Windows, `cl.exe` and cannot handle paths longer than about 255 characters. B
 
 It applies uniformly to every resource kind (e.g. dependencies, cookbooks, overlays, and tools) and the setting is inherited by the dependency sub-builds, so the whole dependency graph uses the same layout.
 
-Minimization applies to the configuration level too. There `linux~x86_64~gcc-15.2.0~sh~d~st~d` becomes a short hash of the seven fields it names. But note that a directory that already carries the readable name keeps it.
+Minimization applies to the build profile level too. There `linux~x86_64~gcc-15.2.0~sh~d~st~d` becomes a short hash of the seven fields it names. But note that a directory that already carries the readable name keeps it.
 
 The build level doesn't need minimization. It is short already, its name being a digest of the lock entry.
 
-A minimized resource is still fully described by its `resource.json`, and a minimized configuration by its `manifest.json`, so [golem cache](/docs/commands/golem-cache/) reports the real kind, source and configuration regardless of where they are stored.
+A minimized resource is still fully described by its `resource.json`, and a minimized build profile by its `manifest.json`, so [golem cache](/docs/commands/golem-cache/) reports the real kind, source and build profile regardless of where they are stored.
 
 ### Priority to existing non-minimized resources
 
