@@ -35,18 +35,26 @@ Each one is also a persistable setting, so it can be stored once with [golem con
 A cached resource is a directory holding what Golem fetched plus what it built from it:
 
 ```text
-<cache>/dependencies/@json@nlohmann@github.com#65ee684/
+<cache>/dependencies/@json@nlohmann@github.com#65ee684/   the resource
 ├── resource.json          the descriptor: kind, source, what was fetched, timestamps
 ├── source/                the git clone (or the copied directory)
-├── include/               headers exposed to the calling project
-└── <build-slug>/          artifacts, per platform/compiler/variant
+└── <build-slug>/          one configuration: platform, compiler, link settings
+    ├── manifest.json      the seven fields of that configuration, and timestamps
+    └── <built>/           one build, named after a digest of what was asked
+        ├── manifest.json  the lock entry naming it, and timestamps
+        ├── bin/           the outputs consumers link against
+        ├── include/       the headers it exports, generated ones included
+        ├── exports/       what it exports, and one configuration per target
+        └── golem/         what it was asked, and the objects it was built from
 ```
 
 Note that every resource kind has at least `resource.json` and `source/` in its cache location.
 
-The directory name is a [source identity](/docs/reference/source-identities/) and the version it landed on. Golem composes that identity from the locator.
+Each of the three levels records what it is in one file at its root. The resource has `resource.json`, and the two levels below it have a `manifest.json` each. [golem cache](/docs/commands/golem-cache/) reports a directory without such a file as unidentified.
 
-Beside the root, not inside it, sits a `<root>.lock` file. It is how two Golems sharing a cache take a resource in turn instead of writing over each other: whoever holds it is fetching or refreshing, and the other reports that it is waiting. The lock is the operating system's own, so it is released when a Golem ends however it ends, and the empty file it leaves behind is not a resource — `golem cache` only counts directories.
+The resource's directory name is a [source identity](/docs/reference/source-identities/) and the version it landed on. Golem composes that identity from the locator.
+
+Beside the root, not inside it, sits a `<root>.lock` file. It is how two Golems sharing a cache take a resource in turn instead of writing over each other. Whoever holds it is fetching, refreshing, or building from the source under it, and the other reports that it is waiting. The lock is the operating system's own, so it is released when a Golem ends however it ends.
 
 ## Controlling the locations
 
@@ -148,9 +156,13 @@ On Windows, `cl.exe` and cannot handle paths longer than about 255 characters. B
 <cache>/dependencies/@json@nlohmann@github.com#65ee684   ->   <cache>/3a33b297
 ```
 
-It applies uniformly to every resource kind — dependencies, cookbooks, overlays, and tools — and the setting is forwarded to dependency sub-builds so the whole dependency graph uses the same layout.
+It applies uniformly to every resource kind (e.g. dependencies, cookbooks, overlays, and tools) and the setting is inherited by the dependency sub-builds, so the whole dependency graph uses the same layout.
 
-A minimized resource is still fully described by its `resource.json`, so [golem cache](/docs/commands/golem-cache/) reports its real kind and source regardless of where it is stored.
+Minimization applies to the configuration level too. There `linux~x86_64~gcc-15.2.0~sh~d~st~d` becomes a short hash of the seven fields it names. But note that a directory that already carries the readable name keeps it.
+
+The build level doesn't need minimization. It is short already, its name being a digest of the lock entry.
+
+A minimized resource is still fully described by its `resource.json`, and a minimized configuration by its `manifest.json`, so [golem cache](/docs/commands/golem-cache/) reports the real kind, source and configuration regardless of where they are stored.
 
 ### Priority to existing non-minimized resources
 

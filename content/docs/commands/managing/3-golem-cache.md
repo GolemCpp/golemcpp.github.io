@@ -75,10 +75,11 @@ Where the source names what was **asked for**, `fetched` names what the root end
 
 The manifest is the source of truth for a resource's identity wherever it is stored, so a [minimized](/docs/advanced/cache-system/#path-minimization) resource kept flat at the cache root is still fully identified.
 
-A resource is reported as **unidentified**, with the kind `unknown`, in two cases:
+A resource is reported as **unidentified**, with the kind `unknown`, in three cases:
 
 - it carries **no manifest**,
-- it carries an **unreadable manifest** (should not happen).
+- it carries an **unreadable manifest** (should not happen),
+- it is unfinished and carries a staging suffix `.tmp` in its name.
 
 Nothing is lost when a resource is unidentified: its root is still where resolution looks for it, so the next `golem resolve` that needs it recognises what that root holds, refreshes it and writes a fresh manifest, after which it is identified again. `golem cache unidentified --remove` deletes the ones nothing needs any more.
 
@@ -100,7 +101,14 @@ Nothing is lost when a resource is unidentified: its root is still where resolut
 
   The columns are the resource **kind**, its **cache key**, the **version** it holds, **how it was obtained** (the [fetch mode](/docs/reference/environment-variables/#git), or `directory`), its **size** and how long ago it was **last used**. An `incomplete` flag marks a root carrying a manifest but no source directory: an install that never finished.
 
-  Add `--long` to follow every resource with its source, full commit, what the fetch left there, when it was created, its manifest version and its path.
+  Add `--long` to follow every resource with its source, full commit, what the fetch left there, when it was created, its manifest version, its path, and what was built from it:
+
+  ```text
+      built for  linux~x86_64~gcc-15.2.0~sh~d~st~d
+        23f84fb9  1m ago  (340.0 KiB)
+  ```
+
+  Helpful when path minimization is enabled (by default it is).
 
 - `caches`
 
@@ -117,6 +125,8 @@ Nothing is lost when a resource is unidentified: its root is still where resolut
 - `purge`
 
   Delete every resource from the caches. Restrict the scope with `--kind`, `--cache` or `--older-than`, and the confirmation names which of the two it is about to do.
+
+  With `--older-than`, the same pass also reaches inside the resources it keeps. Using any build under a resource refreshes the resource, so a live resource can still carry months old builds. When matching `--older-than`, those builds are removed.
 
   Reclaiming space is that last one, and the same selection previews with `list` and adds up with `size`:
 
