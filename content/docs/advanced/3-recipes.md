@@ -273,7 +273,7 @@ The script builds the library, and the library definition (`project.library(...)
 
 **To build the library** Golem provides helpers functions to build [CMake projects](#cmake-projects) and [call Git](#calling-git). But any Python tools can be used.
 
-**To find the artifacts**, the good practice is not to rename them into what Golem wants, but [define how Golem should expect them](#target-decorators-and-artifact-generators).
+**To find the artifacts**, the good practice is not to rename them into what Golem expects, but [define how Golem should expect them](#target-decorators-and-artifact-generators).
 
 ### CMake projects
 

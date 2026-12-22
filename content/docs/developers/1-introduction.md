@@ -70,7 +70,7 @@ Resolving a dependency (`golem resolve`) consists of 6 steps:
 5. Resolving the dependencies if any (recursion)
 6. Updating the lock file
 
-**Determining where the dependency comes from** consists of asking the cookbooks which source an identity names, since a dependency declared as `location="@json"` names no repository to query. See `def settle_dependency_identities(self):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py) and `def settle_from_recipe(self, identity, recipe):` in [dependency.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/dependency.py). A dependency declaring a repository or a directory has nothing to determine, and keeps what the project file wrote.
+**Determining where the dependency comes from** consists of asking the cookbooks which source an identity resolves to, since a dependency declared as `location="@json"` names no repository to query. See `def settle_dependency_identities(self):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py) and `def settle_from_recipe(self, identity, recipe):` in [dependency.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/dependency.py). A dependency declaring a repository or a directory has nothing to determine, and keeps what the project file wrote.
 
 **Resolving the version** consists of interpreting version in the dependency definition found in the project file. This version can be a commit hash, a branch name, a tag, a Node SemVer to search a SemVer tag, or nothing at all, which asks for the repository's default branch.
 
@@ -186,7 +186,7 @@ Resolving a version costs one round trip:
 git ls-remote --symref <url> HEAD refs/heads/* refs/tags/*
 ```
 
-That returns the default branch, every branch and every tag at once. What the version names is then decided from that alone, whether it is a ref looked up the way Git looks a bare name up, a tag matching a SemVer range, or a commit standing for itself.
+That returns the default branch, every branch and every tag at once. What the version resolves to is then decided from that alone, whether it is a ref looked up the way Git looks a bare name up, a tag matching a SemVer range, or a commit standing for itself.
 
 `golem resolve` recurses by spawning another `golem resolve` in each dependency's cache root, and each of those resolves the resources it needs for itself. The cookbook is the one every node of the tree reaches, so a project with two dependencies asked for it four times.
 
@@ -202,7 +202,7 @@ The manager decides _what_ to obtain and brackets it with the install lifecycle;
 
 There are two entry points, and which one to call depends on whether you mean to write.
 
-`def install(self, item, refresh=True, cached_resource=None):` writes. It takes the item the kind knows about, a dependency, a cookbook, an overlay or a tool, works out where it belongs on its own, and hands back the `CachedResource` naming it.
+`def install(self, item, refresh=True, cached_resource=None):` writes. It takes the item of that kind, a dependency, a cookbook, an overlay or a tool, works out where it belongs on its own, and hands back the `CachedResource` naming it.
 
 - A resource that is not there yet is **staged**. It is fetched into a sibling `.tmp` directory, its manifest is written, and the whole thing is swapped into place in one step. A build interrupted half-way therefore never leaves a partial resource behind.
 - A resource already there is **refreshed** in place, keeping its cache root.
