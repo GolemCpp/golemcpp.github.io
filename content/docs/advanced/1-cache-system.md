@@ -45,7 +45,7 @@ A cached resource is a directory holding what Golem fetched plus what it built f
         ├── bin/           the outputs consumers link against
         ├── include/       the headers it exports, generated ones included
         ├── exports/       what it exports, and one configuration per target
-        └── golem/         what it was asked, and the objects it was built from
+        └── golem/         what it was resolved against, and the objects it was built from
 ```
 
 Note that every resource kind has at least `resource.json` and `source/` in its cache location.

@@ -108,7 +108,7 @@ A character a directory name may not hold becomes `~`, so `release/1.2.3` still 
 This happens in `golem dependencies`, on a miss, and consists of:
 
 1. Determining the build location, under the dependency's cache directory, a directory named after the build's own configuration (i.e. the operating system, the architecture, the compiler, the runtime link, the runtime variant, the linking and the variant, see `def build_path(self, dep=None):`) and under it `<built>/`, the entry's digest. See `def get_dep_build_location(self, dep):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py).
-2. Writing under it what the build is asked, `golem/asked/`: the lock restricted to what is below the dependency, and a record of what the overrides changed about those same entries.
+2. Writing under it what the build was resolved against, `golem/resolution/`: the lock restricted to what is below the dependency, and a record of what the overrides changed about those same entries.
 3. Running `golem configure`, `golem dependencies`, `golem build` and `golem export` on the dependency, with `--build-dir` there.
 
 Example of a build directory in a cached dependency: `@json@nlohmann@github.com#65ee684\windows~x86_64~msvc-19.44.35211~sh~d~sh~d\56f24528`
@@ -120,7 +120,7 @@ The build profile names every high-level input that decides whether one artifact
 
 Under the build directory:
 
-- `golem\asked\golemfile.lock`: the lock the build was resolved against, and beside it `overrides.json`, what the overrides changed about each of its entries
+- `golem\resolution\golemfile.lock`: the lock the build was resolved against, and beside it `overrides.json`, what the overrides changed about each of its entries
 - `golem\obj`: what waf works in
 - `bin`: the outputs a consumer links against
 - `include`: the headers it exports
