@@ -275,7 +275,7 @@ Golem fetches every resource `blobless` by default. That is every commit and eve
 
 `shallow` is the smallest of the three modes on disk. On Boost at `boost-1.89.0`, whose superproject carries 170 submodules, a `shallow` cache root comes to well under half what a full clone takes, and under a third of it counting only the repository data.
 
-What `shallow` costs is the history itself, and that is not free. A root holding one commit gives `git describe --long --tags` nothing to work from, because the commit arrives without its tag. So a dependency cannot derive its version from its history and has to be told it with `--force-version`. Golem projects allow to derive their version from their history, which makes it impossible to be the default mode.
+What `shallow` costs is the history itself. The commit arrives without its tag, so a dependency cannot derive its version from git. And although Golem uses the reference it resolved instead, a commit or a branch used as a reference gives 0.0.0 where the history would have given the nearest tag. A build script reading the history itself finds no tag either. This is why shallow is not the default mode.
 
 `shallow` is also slower to _obtain_ on a repository with many submodules, since a depth-1 fetch is per repository: a superproject pays one round trip per submodule where a full clone pays one for everything. What it is not is slower to keep: a shallow root refreshes as quickly as any other, and stays the size it was.
 
