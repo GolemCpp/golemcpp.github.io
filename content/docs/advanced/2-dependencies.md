@@ -32,8 +32,7 @@ Here is what a it looks like:
   {
     "repository": "https://github.com/nlohmann/json.git",
     "version": "^3.0.0",
-    "variant": "release",
-    "shallow": true
+    "variant": "release"
   }
 ]
 ```

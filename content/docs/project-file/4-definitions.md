@@ -174,7 +174,6 @@ definition = project.dependency(
     repository="https://github.com/nlohmann/json.git",
     version="^3.0.0",
     version_regex=None,
-    shallow=True,
     imports="json",
     targets=["json"]
 )
@@ -322,7 +321,6 @@ project.dependency(
     name="json",
     repository="https://github.com/nlohmann/json.git",
     version="^3.0.0",
-    shallow=True,
 )
 
 project.program(
