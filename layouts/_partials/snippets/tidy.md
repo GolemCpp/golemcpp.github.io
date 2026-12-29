@@ -3,6 +3,7 @@
 # can be extracted into a dependency
 task = project.export(
   name="global",
+  header_only=True,
   cxxflags=["..."]
 )
 
