@@ -42,6 +42,8 @@ This overrides any reference to this dependency with the version `^3.0.0` and th
 
 An entry accepts the same source parameters as a [dependency definition](/docs/project-file/definitions/#dependency): `repository` for a Git repository, `directory` for a local directory copied as-is, or `location` for either.
 
+Note that any relative path found in an override is interpreted as relative to the root project being built, as if it was written in its project file, not relative to any dependency. This is also the case in an [overlay](#overlays).
+
 The `overrides.json` can be specified in multiple ways. By order of precedence:
 
 1. `--overrides-configuration=<path_to_file>`
@@ -86,4 +88,4 @@ With `overlays.locations` set to the company overlay then yours, the JSON librar
 
 Entries are matched on the source they override, so the same dependency declared with `repository` in one overlay and `directory` in another are two distinct entries.
 
-Golem writes the layered result to `overrides.json` in the build directory under `golem/obj/overrides.json`, but only if anything contributed from the overlays. Read it to see exactly what the stack resolved to, and note that it is this file (not the overlays) that dependency sub-builds receive. That file says what was asked of the whole tree. What it turned out to change is written to `golem/asked/overrides.json`, per dependency and with what was asked in the declaration beside what is the patched value (from -> to).
+Golem writes the overrides it uses to `golem/obj/overrides.json` in the build directory, layered if they come from overlays. Read it to see exactly what they resolved to, and note that it is this file (not yours, nor the overlays) that dependency sub-builds receive. That file says what was asked of the whole tree. What it turned out to change is written to `golem/resolution/overrides.json`, per dependency and with what was asked in the declaration beside what is the patched value (from -> to).
