@@ -70,7 +70,7 @@ Resolving a dependency (`golem resolve`) consists of 6 steps:
 5. Resolving the dependencies if any (recursion)
 6. Updating the lock file
 
-**Determining where the dependency comes from** consists of asking the cookbooks which source an identity resolves to, since a dependency declared as `location="@json"` names no repository to query. See `def settle_dependency_identities(self):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py) and `def settle_from_recipe(self, identity, recipe):` in [dependency.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/dependency.py). A dependency declaring a repository or a directory has nothing to determine, and keeps what the project file wrote.
+**Determining where the dependency comes from** consists of asking the cookbooks which source an identity resolves to, since a dependency declared as `location="@json"` names no repository to query. See `def resolve_identity_sources(self):` in [context.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/context.py) and `def resolve_source_from_recipe(self, identity, recipe):` in [dependency.py](https://github.com/GolemCpp/golem/blob/main/src/golemcpp/golem/dependency.py). A dependency declaring a repository or a directory has nothing to determine, and keeps what the project file wrote.
 
 **Resolving the version** consists of interpreting version in the dependency definition found in the project file. This version can be a commit hash, a branch name, a tag, a Node SemVer to search a SemVer tag, or nothing at all, which asks for the repository's default branch.
 
